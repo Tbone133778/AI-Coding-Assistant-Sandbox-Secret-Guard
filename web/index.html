@@ -1,0 +1,439 @@
+cat << 'EOF' > web/index.html
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Guard — AI Coding Assistant Sandbox</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-card: rgba(17, 24, 39, 0.78);
+      --bg-code: #060910;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #06b6d4;
+      --accent-glow: rgba(6, 182, 212, 0.25);
+      --safe: #10b981;
+      --danger: #f43f5e;
+      --grid-color: rgba(148, 163, 184, 0.08);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-code: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.18);
+      --safe: #059669;
+      --danger: #e11d48;
+      --grid-color: rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      background-image: radial-gradient(var(--grid-color) 1.5px, transparent 1.5px);
+      background-size: 26px 26px;
+      animation: moveGrid 25s linear infinite;
+    }
+
+    @keyframes moveGrid {
+      from { background-position: 0 0; }
+      to { background-position: 260px 260px; }
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(12px);
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none;
+    }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-links { display: flex; align-items: center; gap: 20px; }
+    .nav-links a {
+      color: var(--text-muted); text-decoration: none; font-size: 0.92rem; font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 14px; font-size: 0.9rem; font-weight: 600;
+      background: var(--bg-card); color: var(--text);
+      transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent); color: #041019; border-color: var(--accent);
+      box-shadow: 0 4px 18px var(--accent-glow);
+    }
+    .btn-primary:hover { opacity: 0.92; color: #041019; }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 48px;
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 36px; align-items: center;
+    }
+    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 600; color: var(--accent);
+      background: var(--accent-glow); border: 1px solid var(--accent);
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 2.65rem; line-height: 1.18; margin-bottom: 16px; letter-spacing: -0.02em; }
+    .hero p { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 24px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    /* Terminal Window */
+    .terminal {
+      background: #060910; color: #e2e8f0; border-radius: 12px;
+      border: 1px solid #1e293b; overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    .term-bar {
+      background: #0f172a; padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot.r { background: #ef4444; } .dot.y { background: #eab308; } .dot.g { background: #22c55e; }
+    .term-body { padding: 16px; min-height: 220px; white-space: pre-wrap; }
+    .term-prompt { color: #06b6d4; }
+    .term-safe { color: #10b981; }
+    .term-warn { color: #f43f5e; }
+
+    /* Sections */
+    section { padding: 42px 0; }
+    h2 { font-size: 1.75rem; margin-bottom: 8px; }
+    .sub { color: var(--text-muted); margin-bottom: 24px; }
+
+    /* Playground */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; backdrop-filter: blur(10px);
+      transition: border-color 0.25s, transform 0.25s;
+    }
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+
+    textarea, .output-box {
+      width: 100%; height: 260px; border-radius: 10px; padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem; background: var(--bg-code); color: var(--text);
+      border: 1px solid var(--border); resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .output-box { overflow-y: auto; white-space: pre-wrap; }
+
+    .finding {
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 8px;
+      border-left: 3px solid var(--danger); background: rgba(244, 63, 94, 0.1);
+      font-size: 0.84rem;
+    }
+    .safe-banner {
+      padding: 10px 12px; border-radius: 8px;
+      border-left: 3px solid var(--safe); background: rgba(16, 185, 129, 0.12);
+      color: var(--safe); font-weight: 600;
+    }
+
+    /* Bento Grid */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 860px) { .grid-3 { grid-template-columns: 1fr; } }
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .feature-card h3 { font-size: 1.05rem; margin-bottom: 6px; color: var(--accent); }
+    .feature-card p { font-size: 0.9rem; color: var(--text-muted); }
+
+    /* CLI Commands */
+    .cmd-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--bg-code); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 10px;
+      font-family: ui-monospace, monospace; font-size: 0.86rem;
+    }
+
+    footer {
+      text-align: center; padding: 32px 0; color: var(--text-muted);
+      font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: 32px;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <a href="#" class="brand"><span class="brand-dot"></span>Secret Guard</a>
+      <div class="nav-links">
+        <a href="#playground">Playground</a>
+        <a href="#features">Features</a>
+        <a href="#cli">CLI Docs</a>
+        <button id="themeBtn" class="btn" aria-label="Toggle Theme">Light Mode</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <span class="badge">100% Local • Zero Cloud Leakage</span>
+        <h1>Confine AI Coding Agents. Stop Secret Leaks.</h1>
+        <p>Sandbox workspace access, block dangerous shell commands, and automatically redact API keys before they ever reach an LLM context.</p>
+        <div class="hero-actions">
+          <a href="#playground" class="btn btn-primary">Try Live Playground</a>
+          <a href="#cli" class="btn">CLI Commands</a>
+        </div>
+      </div>
+      <div class="terminal">
+        <div class="term-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span style="margin-left:6px;color:#94a3b8;font-size:0.78rem;">eco@linux — fish</span>
+        </div>
+        <div class="term-body" id="termOutput"></div>
+      </div>
+    </section>
+
+    <section id="playground">
+      <h2>Interactive Secret Guard Playground</h2>
+      <p class="sub">Paste a <code>.env</code> file or code snippet to test secret detection and redaction locally in your browser.</p>
+      <div class="card">
+        <div class="toolbar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="loadSample()">Load sample.env</button>
+            <button class="btn" onclick="clearAll()">Clear</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="scanSecrets()">Scan Secrets</button>
+            <button class="btn" onclick="redactSecrets()">Redact Secrets</button>
+            <button class="btn" id="copyOutBtn" onclick="copyOutput()">Copy Output</button>
+          </div>
+        </div>
+        <div class="split">
+          <div>
+            <label style="font-size:0.82rem;color:var(--text-muted);display:block;margin-bottom:6px;">INPUT (.env / Code)</label>
+            <textarea id="inputArea" placeholder="Paste your .env or source code here..."></textarea>
+          </div>
+          <div>
+            <label style="font-size:0.82rem;color:var(--text-muted);display:block;margin-bottom:6px;">GUARD OUTPUT</label>
+            <div id="outputArea" class="output-box">Click "Scan Secrets" or "Redact Secrets" to inspect results.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Core Security Layers</h2>
+      <p class="sub">Built to keep local development environments safe when using AI coding assistants.</p>
+      <div class="grid-3">
+        <div class="card feature-card">
+          <h3>Workspace Scoping</h3>
+          <p>Restricts file reads and writes strictly inside your approved project directory, blocking path traversal.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Command Guardrails</h3>
+          <p>Intercepts destructive commands (<code>rm -rf</code>, privilege escalation, raw network pipes) before execution.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Pattern + Entropy Scan</h3>
+          <p>Detects OpenAI keys, AWS credentials, GitHub tokens, and high-entropy secrets across files.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Safe Redaction</h3>
+          <p>Replaces sensitive values with structured <code>[REDACTED:&lt;TYPE&gt;]</code> placeholders while keeping structure intact.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Pre-Commit Ready</h3>
+          <p>Integrates directly into Git workflows to prevent accidental secret commits to public repositories.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Zero External APIs</h3>
+          <p>Runs completely offline using Python standard library tools—your code never leaves your machine.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="cli">
+      <h2>Quick CLI Reference</h2>
+      <p class="sub">Run these commands directly from your repository root.</p>
+      <div class="cmd-row">
+        <code>python3 guard.py scan examples/sample.env</code>
+        <button class="btn" onclick="copyCmd(this, 'python3 guard.py scan examples/sample.env')">Copy</button>
+      </div>
+      <div class="cmd-row">
+        <code>python3 guard.py redact examples/sample.env</code>
+        <button class="btn" onclick="copyCmd(this, 'python3 guard.py redact examples/sample.env')">Copy</button>
+      </div>
+      <div class="cmd-row">
+        <code>python3 guard.py run --workspace examples -- python3 demo_script.py</code>
+        <button class="btn" onclick="copyCmd(this, 'python3 guard.py run --workspace examples -- python3 demo_script.py')">Copy</button>
+      </div>
+      <div class="cmd-row">
+        <code>python3 -m unittest discover -s tests -v</code>
+        <button class="btn" onclick="copyCmd(this, 'python3 -m unittest discover -s tests -v')">Copy</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">AI Coding Assistant Sandbox &amp; Secret Guard • Local Dashboard</div>
+  </footer>
+
+  <script>
+    // Theme Toggle
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("themeBtn");
+    const savedTheme = localStorage.getItem("sg-theme") || "dark";
+    root.setAttribute("data-theme", savedTheme);
+    themeBtn.textContent = savedTheme === "dark" ? "Light Mode" : "Dark Mode";
+
+    themeBtn.addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("sg-theme", next);
+      themeBtn.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+    });
+
+    // Animated Terminal
+    const lines = [
+      { cls: "term-prompt", text: "❯ python3 guard.py scan examples/sample.env" },
+      { cls: "term-warn", text: "[HIGH] OPENAI_API_KEY detected on line 2" },
+      { cls: "term-warn", text: "[HIGH] AWS_SECRET_ACCESS_KEY detected on line 4" },
+      { cls: "term-prompt", text: "\n❯ python3 guard.py redact examples/sample.env" },
+      { cls: "term-safe", text: "OPENAI_API_KEY=[REDACTED:OPENAI_KEY]" },
+      { cls: "term-safe", text: "AWS_SECRET_ACCESS_KEY=[REDACTED:AWS_SECRET]" },
+      { cls: "term-safe", text: "✔ Ready for safe AI assistant context." }
+    ];
+    let idx = 0;
+    const termOutput = document.getElementById("termOutput");
+    function playTerminal() {
+      if (idx === 0) termOutput.innerHTML = "";
+      if (idx < lines.length) {
+        const div = document.createElement("div");
+        div.className = lines[idx].cls;
+        div.textContent = lines[idx].text;
+        termOutput.appendChild(div);
+        idx++;
+        setTimeout(playTerminal, 650);
+      } else {
+        setTimeout(() => { idx = 0; playTerminal(); }, 3500);
+      }
+    }
+    playTerminal();
+
+    // Secret Detection Rules
+    const RULES = [
+      { name: "OPENAI_KEY", regex: /sk-[A-Za-z0-9]{16,}/g },
+      { name: "GITHUB_TOKEN", regex: /gh[pousr]_[A-Za-z0-9]{20,}/g },
+      { name: "AWS_ACCESS_KEY", regex: /AKIA[0-9A-Z]{16}/g },
+      { name: "GENERIC_SECRET", regex: /((?:API_KEY|SECRET|PASSWORD|TOKEN)\s*=\s*)(["']?)([^\s"'#]{8,})\2/gi }
+    ];
+
+    function loadSample() {
+      document.getElementById("inputArea").value =
+`APP_ENV=development
+OPENAI_API_KEY=sk-proj-98a7sd98f7a9s8df7a9s8df7a9s8df
+GITHUB_TOKEN=ghp_1234567890abcdef1234567890abcdef1234
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+DB_PASSWORD="SuperSecretPassword123!"`;
+      scanSecrets();
+    }
+
+    function clearAll() {
+      document.getElementById("inputArea").value = "";
+      document.getElementById("outputArea").textContent = "Cleared.";
+    }
+
+    function scanSecrets() {
+      const text = document.getElementById("inputArea").value;
+      const out = document.getElementById("outputArea");
+      if (!text.trim()) {
+        out.textContent = "Please paste some text first.";
+        return;
+      }
+      const linesArr = text.split("\n");
+      const findings = [];
+      linesArr.forEach((line, i) => {
+        RULES.forEach(rule => {
+          rule.regex.lastIndex = 0;
+          if (rule.regex.test(line)) {
+            findings.push({ line: i + 1, type: rule.name, preview: line.trim() });
+          }
+        });
+      });
+
+      if (findings.length === 0) {
+        out.innerHTML = `<div class="safe-banner">✔ No secrets detected. Safe to share!</div>`;
+        return;
+      }
+      out.innerHTML = findings.map(f =>
+        `<div class="finding"><strong>[HIGH] ${f.type}</strong> — Line ${f.line}<br><code>${escapeHtml(f.preview)}</code></div>`
+      ).join("");
+    }
+
+    function redactSecrets() {
+      let text = document.getElementById("inputArea").value;
+      const out = document.getElementById("outputArea");
+      if (!text.trim()) {
+        out.textContent = "Please paste some text first.";
+        return;
+      }
+      text = text.replace(/sk-[A-Za-z0-9-]{16,}/g, "[REDACTED:OPENAI_KEY]");
+      text = text.replace(/gh[pousr]_[A-Za-z0-9]{20,}/g, "[REDACTED:GITHUB_TOKEN]");
+      text = text.replace(/AKIA[0-9A-Z]{16}/g, "[REDACTED:AWS_ACCESS_KEY]");
+      text = text.replace(/((?:API_KEY|SECRET|PASSWORD|TOKEN)\s*=\s*)(["']?)(?!\[REDACTED:)([^\s"'#]{8,})\2/gi, "$1$2[REDACTED:SECRET]$2");
+      out.textContent = text;
+    }
+
+    function copyOutput() {
+      const text = document.getElementById("outputArea").innerText;
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copyOutBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => btn.textContent = "Copy Output", 1500);
+    }
+
+    function copyCmd(btn, cmd) {
+      navigator.clipboard.writeText(cmd);
+      btn.textContent = "Copied!";
+      setTimeout(() => btn.textContent = "Copy", 1500);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    // Load sample on initial visit
+    loadSample();
+  </script>
+</body>
+</html>
+EOF
