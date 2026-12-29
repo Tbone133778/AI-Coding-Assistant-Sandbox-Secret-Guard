@@ -1,54 +1,59 @@
 # AI Coding Assistant Sandbox & Secret Guard
 
-A lightweight security wrapper and secret-scanning guardrail designed for AI coding assistants and CLI agents. It confines file and shell operations to an approved project workspace while detecting and redacting API keys, tokens, and sensitive credentials before they are written to disk, logged, or committed to Git.
+**Stop AI coding agents (Claude Code, Cursor, Codex, Gemini CLI) from leaking your API keys or running destructive commands.**
 
-## Why This Exists
-AI coding tools can read files, execute shell commands, and generate patches in seconds—which also creates real risks:
-- **Accidental secret leaks:** API keys, `.env` values, or private keys getting copied into source files, logs, or commits.
-- **Unintended file access:** Agents modifying files outside the target repository or reading sensitive home-directory configs (`~/.ssh`, `~/.aws`).
-- **Destructive commands:** Risky shell operations running without review.
+`secret-guard` is a zero-dependency Python guardrail that confines AI terminal commands to your project workspace and automatically detects or redacts `.env` secrets, private keys, and high-entropy tokens before they hit disk or Git.
 
-## Key Features
-- **Workspace Scoping:** Restricts execution to an explicit target directory and strips sensitive environment variables by default.
-- **Command Guardrails:** Blocks high-risk shell patterns before execution.
-- **Secret Detection (Regex + Entropy):** Scans code, diffs, and terminal output for known token signatures, private keys, database URIs, and high-entropy strings.
-- **Automatic Redaction:** Masks detected secrets in outputs and logs (`[REDACTED:<TYPE>]`) without breaking surrounding context.
-- **Pre-Commit Protection:** Scans staged `git diff` changes so secrets never enter your commit history.
+---
 
-## Usage
+## Why Developers Use This
+AI coding assistants move fast—which makes accidental leaks easy:
+- **Accidental Secret Leaks:** `.env` keys or tokens copied into source files, logs, or `git commit`.
+- **Out-of-Bounds File Access:** Agents reading `~/.ssh`, `~/.aws`, or editing files outside your repo.
+- **Risky Shell Commands:** Unreviewed `rm -rf`, `curl | bash`, or credential-dumping commands.
 
-```fish
-# Scan a file or directory for secrets
-python3 guard.py scan examples/sample.env
+---
 
-# Print a redacted version without modifying the original file
-python3 guard.py redact examples/sample.env
+## Quick Start (60 Seconds)
 
-# Run a command inside a workspace
-python3 guard.py run --workspace examples -- python3 demo_script.py
+```bash
+# Clone & install locally
+git clone https://github.com
+cd AI-Coding-Assistant-Sandbox-Secret-Guard
+pip install -e .
+
+# 1. Scan a file or directory for secrets
+secret-guard scan examples/sample.env
+
+# 2. Redact detected secrets safely in output
+secret-guard redact examples/sample.env
+
+# 3. Run an AI tool or script inside a confined workspace
+secret-guard run --workspace ./my-project -- claude
 ```
+
+---
+
+## Core Features (Free & Open Source)
+- **Workspace Sandbox:** Restricts execution to your target project folder and strips sensitive host environment variables (`AWS_*`, `OPENAI_*`, `GITHUB_TOKEN`, etc.).
+- **Command Guardrails:** Blocks dangerous shell patterns before execution.
+- **Regex + Entropy Scanner:** Catches OpenAI/Anthropic/AWS keys, database URIs, private keys, and high-entropy secrets.
+- **Live Output Redaction:** Masks secrets (`[REDACTED:<TYPE>]`) in terminal logs without breaking context.
+- **Interactive Web Demo:** Open `web/index.html` locally to test secret detection and redaction in your browser.
+
+---
+
+## Pro Rule & Agent Config Pack (For Teams & Indie Founders)
+Want drop-in protection for your entire stack? The **Pro Pack** includes:
+- **60+ Extended Secret Signatures** (Stripe, Supabase, Firebase, Vercel, Clerk, Resend, HuggingFace)
+- **Ready-to-Use Sandbox Policies** for Claude Code, Cursor, and Linux Fish/Bash shells
+- **Automated Pre-Commit Git Hook Installer** to block leaked keys before every `git push`
+
+*(Link coming soon — star this repo to get notified on v0.2!)*
+
+---
 
 ## Running Tests
-
-```fish
-python3 -m unittest discover -s tests -v
-```
-
-## Usage
-
-```fish
-# Scan a file or directory for secrets
-python3 guard.py scan examples/sample.env
-
-# Print a redacted version without modifying the original file
-python3 guard.py redact examples/sample.env
-
-# Run a command inside a workspace
-python3 guard.py run --workspace examples -- python3 demo_script.py
-```
-
-## Running Tests
-
-```fish
+```bash
 python3 -m unittest discover -s tests -v
 ```
