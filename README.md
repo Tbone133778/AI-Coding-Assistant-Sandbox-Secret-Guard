@@ -18,7 +18,7 @@ AI coding assistants move fast—which makes accidental leaks easy:
 
 ```bash
 # Clone & install locally
-git clone https://github.com
+git clone https://https://github.com
 cd AI-Coding-Assistant-Sandbox-Secret-Guard
 pip install -e .
 
